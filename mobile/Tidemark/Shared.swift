@@ -28,6 +28,7 @@ struct Rank: Codable, Identifiable {
 }
 struct Overview: Codable {
     let generatedAt: String
+    let windowStart: String?
     let period: String
     let views: Int
     let visitors: Int
@@ -36,11 +37,7 @@ struct Overview: Codable {
     let cities: [Rank]
     let languages: [Rank]
     let posts: [Rank]
-    var date: Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
-        return formatter.date(from: generatedAt)
-    }
+    var date: Date? { ReadingTime.parse(generatedAt) }
 }
 enum Reader {
     static let group = "group.top.zerolovesea.tidemark.reader"
@@ -63,5 +60,45 @@ enum Reader {
             try data.write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
         }
         return value
+    }
+}
+
+extension Period {
+    var bucketSeconds: TimeInterval {
+        switch self {
+        case .today, .day: 3600
+        case .week: 21600
+        default: 86400
+        }
+    }
+
+    var bucketLabel: String {
+        switch self {
+        case .today, .day: "按小时"
+        case .week: "每 6 小时"
+        default: "按天"
+        }
+    }
+}
+
+enum ReadingTime {
+    static func parse(_ value: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.date(from: value)
+    }
+
+    static func iso(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
+    }
+
+    static func axis(_ date: Date, hourly: Bool) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.timeZone = TimeZone(secondsFromGMT: 28800)
+        formatter.dateFormat = hourly ? "HH:mm" : "M/d"
+        return formatter.string(from: date)
     }
 }

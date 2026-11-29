@@ -31,6 +31,12 @@ export const products = [
 		url: "https://www.joinquant.com",
 	},
 	{
+		name: "AI DASH",
+		icon: "AiDash",
+		image: "/products/ai-dash.png",
+		url: "https://zerolovesea.top/projects/ai-dash-v3/",
+	},
+	{
 		name: "Brevia",
 		icon: "Brevia",
 		image: "/products/brevia.svg",
@@ -54,11 +60,6 @@ export const products = [
 		image: "/products/kaggle.svg",
 		imageFit: "contain",
 		url: "https://www.kaggle.com/yaaangzhou",
-	},
-	{
-		name: "AI DASH",
-		icon: "AiDash",
-		image: "/products/ai-dash.png",
 	},
 ];
 

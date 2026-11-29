@@ -2,6 +2,7 @@
   "name": "tidemark-reader",
   "main": "index.ts",
   "compatibility_date": "2026-11-14",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
   "routes": [{"pattern":"zerolovesea.top/api/mobile/*","zone_name":"zerolovesea.top"}],

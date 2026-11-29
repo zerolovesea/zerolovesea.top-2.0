@@ -25,3 +25,43 @@ test('mobile API allows anonymous read, rejects mutation, aggregates real rows a
   expect(JSON.stringify(result)).not.toContain('test-only-token');
  }finally {db.close();}
 });
+
+test('private visit pages match an exact chart window and keep visitor IDs private', async () => {
+ const db = new Database(':memory:');
+ db.exec(await Bun.file('workers/view-counter/schema.sql').text());
+ const start = '2026-01-10T08:00:00.000Z';
+ const end = '2026-01-10T09:00:00.000Z';
+ const insert = db.query('INSERT INTO visits(slug, viewed_at, visitor_id, country, city, language, device, ip_prefix) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+ for (let i = 0; i < 21; i++) insert.run('post', start, 'private-visitor-id', 'CN', 'Nanjing', 'zh-CN', 'mobile', '192.0.2.0/24');
+ insert.run('excluded', end, null, null, null, null, null, null);
+ insert.run('older', '2026-01-10T07:59:59.999Z', null, null, null, null, null, null);
+ const env = {
+  VISITS_KEY: 'test-key',
+  DB: {prepare: (sql: string) => ({
+   bind: (...args: [string, string, number, number]) => ({all: async () => ({results: db.query(sql).all(...args)})})
+  })} as unknown as D1Database
+ };
+ const query = new URLSearchParams({from: start, to: end});
+ const request = (key?: string) => worker.fetch(new Request('https://example.com/api/mobile/visits?' + query, {
+  headers: key ? {Authorization: 'Bearer ' + key} : {}
+ }), env);
+ try {
+  expect((await request()).status).toBe(401);
+  expect((await request('bad-key!')).status).toBe(401);
+  const response = await request('test-key');
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  const first = await response.json();
+  expect(first.items).toHaveLength(20);
+  expect(first.items[0]).toMatchObject({id: 21, time: start, slug: 'post', country: 'CN', device: 'mobile', ipPrefix: '192.0.2.0/24'});
+  expect(first.hasMore).toBeTrue();
+  expect(first.items[0].visitor).toMatch(/^[a-f0-9]{10}$/);
+  expect(JSON.stringify(first)).not.toContain('private-visitor-id');
+  query.set('page', '2');
+  const second = await (await request('test-key')).json();
+  expect(second.items).toHaveLength(1);
+  expect(second.items[0]).toMatchObject({id: 1, visitor: first.items[0].visitor});
+  expect(second.hasMore).toBeFalse();
+  query.set('to', start);
+  expect((await request('test-key')).status).toBe(400);
+ } finally {db.close();}
+});

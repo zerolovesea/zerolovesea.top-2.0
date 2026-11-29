@@ -1,7 +1,5 @@
 import SwiftUI
-import Charts
 import SafariServices
-import WidgetKit
 
 @main struct TidemarkApp: App {
     var body: some Scene { WindowGroup { RootView() } }
@@ -23,7 +21,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Tidemark") {
-                LabeledContent("版本",value:"1.0.2")
+                LabeledContent("版本",value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
                     Link("打开博客",destination:URL(string:"https://zerolovesea.top")!)
                 }
                 Section {
@@ -34,83 +32,10 @@ struct SettingsView: View {
         }
     }
 }
-struct OverviewView: View {
-    @Environment(\.scenePhase) private var phase
-    @State private var period=Period.week
-    @State private var data: Overview?
-    @State private var error=""
-    @State private var loading=false
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment:.leading,spacing:24) {
-                    Picker("时间段",selection:$period) { ForEach(Period.allCases) { Text($0.label).tag($0) } }
-                        .pickerStyle(.menu)
-                    if let data {
-                        HStack(spacing:0) {
-                            metric("阅读量 PV",data.views)
-                            Divider()
-                            metric("独立访客 UV",data.visitors)
-                        }.frame(height:82)
-                        Chart(Array(data.series.enumerated()),id:\.offset) { i,point in
-                            LineMark(x:.value("时段",i),y:.value("PV",point.views)).foregroundStyle(.primary)
-                            PointMark(x:.value("时段",i),y:.value("PV",point.views)).foregroundStyle(.primary).symbolSize(12)
-                        }.chartXAxis(.hidden).frame(height:170).accessibilityLabel("阅读趋势")
-                        HStack {
-                            Text(data.series.first?.time.prefix(10) ?? "")
-                            Spacer()
-                            Text(data.series.last?.time.prefix(10) ?? "")
-                        }.font(.caption).foregroundStyle(.secondary)
-                        ranking("国家 / 地区",data.countries,region:true)
-                        ranking("城市",data.cities)
-                        ranking("语言",data.languages)
-                        ranking("热门文章",data.posts)
-                        if let date=data.date { Text("更新于 "+date.formatted(date:.abbreviated,time:.shortened)).font(.caption).foregroundStyle(.secondary) }
-                    } else if loading { ProgressView("读取统计…").frame(maxWidth:.infinity) }
-                    if !error.isEmpty {
-                        ContentUnavailableView(error,systemImage:"wifi.exclamationmark",description:Text("请检查网络连接，或稍后下拉刷新。"))
-                    }
-                }.padding(20)
-            }
-            .navigationTitle("阅读概览")
-            .toolbar { Button { Task { await load() } } label: { Image(systemName:"arrow.clockwise") }.disabled(loading) }
-            .refreshable { await load() }
-            .task(id:period) { await load() }
-            .onChange(of:phase) { _,value in if value == .active { Task { await load() } } }
-        }
-    }
-    private func metric(_ label: String,_ value: Int) -> some View {
-        VStack(alignment:.leading,spacing:8) { Text(label).font(.caption).foregroundStyle(.secondary);Text(value.formatted()).font(.system(size:36,weight:.medium)).monospacedDigit() }.frame(maxWidth:.infinity,alignment:.leading)
-    }
-    private func ranking(_ title: String,_ rows: [Rank],region: Bool=false) -> some View {
-        VStack(alignment:.leading,spacing:12) {
-            Divider()
-            Text(title).font(.headline)
-            if rows.isEmpty { Text("暂无数据").foregroundStyle(.secondary) }
-            ForEach(rows) { row in
-                HStack { Text(region ? Locale(identifier:"zh_CN").localizedString(forRegionCode:row.name) ?? row.name : row.name).lineLimit(2);Spacer();Text(row.count.formatted()).monospacedDigit().foregroundStyle(.secondary) }.font(.subheadline)
-            }
-        }
-    }
-    @MainActor private func load() async {
-        let selected=period
-        data=Reader.cached(selected)
-        loading=true;error=""
-        do {
-            let result=try await Reader.fetch(selected)
-            guard period==selected,!Task.isCancelled else { return }
-            data=result
-            WidgetCenter.shared.reloadAllTimelines()
-        } catch {
-            guard period==selected,!Task.isCancelled else { return }
-            self.error=data == nil ? "暂时无法读取统计" : "更新失败，显示上次数据"
-        }
-        loading=false
-    }
-}
 struct Article: Identifiable {
     var title="",link="",description="",date=""
     var id: String { link }
+    var url: URL? { URL(string: link) }
 }
 final class FeedParser: NSObject, XMLParserDelegate {
     var articles=[Article]()
@@ -135,7 +60,27 @@ final class FeedParser: NSObject, XMLParserDelegate {
         default:break
         }
     }
+    static func load() async throws -> [Article] {
+        let (data,response) = try await URLSession.shared.data(from: URL(string: "https://zerolovesea.top/rss.xml")!)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let delegate = FeedParser()
+        let parser = XMLParser(data: data)
+        parser.delegate = delegate
+        guard parser.parse() else { throw URLError(.cannotParseResponse) }
+        return delegate.articles
+    }
+
 }
+func articleIndex(_ articles: [Article]) -> [String: Article] {
+    Dictionary(articles.compactMap { article in
+        article.url.map { ($0.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")), article) }
+    }, uniquingKeysWith: { first, _ in first })
+}
+
+func localizedCountry(_ code: String) -> String {
+    Locale(identifier: "zh_CN").localizedString(forRegionCode: code) ?? code
+}
+
 struct BlogView: View {
     @State private var articles=[Article]()
     @State private var query=""
@@ -161,13 +106,11 @@ struct BlogView: View {
     }
     @MainActor private func load() async {
         do {
-            let (data,response)=try await URLSession.shared.data(from:URL(string:"https://zerolovesea.top/rss.xml")!)
-            guard (response as? HTTPURLResponse)?.statusCode==200 else { throw URLError(.badServerResponse) }
-            let delegate=FeedParser(),parser=XMLParser(data:data)
-            parser.delegate=delegate
-            guard parser.parse() else { throw URLError(.cannotParseResponse) }
-            articles=delegate.articles;error=""
-        } catch { self.error="博客暂时无法加载，下拉重试。" }
+            articles = try await FeedParser.load()
+            error = ""
+        } catch {
+            if !Task.isCancelled { self.error = "博客暂时无法加载，下拉重试。" }
+        }
     }
 }
 struct SafariReader: UIViewControllerRepresentable {
