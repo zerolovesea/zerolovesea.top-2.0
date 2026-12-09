@@ -14,6 +14,7 @@ export default defineConfig({
 	vite: {
 		plugins: [tailwindcss()],
 		optimizeDeps: {
+			include: ["mermaid", "web-haptics"],
 			exclude: ["astro/compiler-runtime"],
 		},
 		ssr: {

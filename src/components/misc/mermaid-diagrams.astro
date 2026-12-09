@@ -1,0 +1,49 @@
+<script>
+	const blocks = document.querySelectorAll<HTMLElement>(
+		'#blog-content .prose pre[data-language="mermaid"], #blog-content .prose pre:has(> code.language-mermaid)',
+	);
+
+	if (blocks.length > 0) {
+		const { default: mermaid } = await import("mermaid");
+		mermaid.initialize({
+			startOnLoad: false,
+			securityLevel: "strict",
+			suppressErrorRendering: true,
+			theme: "neutral",
+		});
+
+		for (const [index, block] of blocks.entries()) {
+			try {
+				const source = block.querySelector("code")?.textContent ?? "";
+				const { svg } = await mermaid.render(`article-mermaid-${index}`, source);
+				const diagram = document.createElement("div");
+				diagram.className = "article-mermaid not-prose";
+				diagram.tabIndex = 0;
+				diagram.innerHTML = svg;
+				block.replaceWith(diagram);
+			} catch {
+				// Keep the original code visible if this diagram cannot render.
+			}
+		}
+	}
+</script>
+
+<style is:global>
+	.article-mermaid {
+		margin-block: 1.5em;
+		padding: 1rem;
+		overflow-x: auto;
+		border: 1px solid #e5e7eb;
+		border-radius: 0.5rem;
+		background: white;
+		color: #111;
+		text-transform: none;
+	}
+
+	.article-mermaid > svg {
+		display: block;
+		width: max(100%, 36rem);
+		height: auto;
+		margin-inline: auto;
+	}
+</style>

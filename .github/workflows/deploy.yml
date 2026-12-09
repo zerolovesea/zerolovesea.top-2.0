@@ -29,5 +29,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
+      # shortcut: a fixed delay can miss longer visibility lags, remove once deploy-pages retries artifact lookup.
+      - name: wait for pages artifact to become visible
+        run: sleep 60
       - id: deployment
         uses: actions/deploy-pages@v4

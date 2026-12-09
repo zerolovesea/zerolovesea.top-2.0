@@ -14,5 +14,5 @@
 			"@data/*": ["./src/data/*"]
 		}
 	},
-	"exclude": ["scripts/**", "design/logo-motion/serve.ts"]
+	"exclude": ["dist/**", "scripts/**", "design/logo-motion/serve.ts"]
 }

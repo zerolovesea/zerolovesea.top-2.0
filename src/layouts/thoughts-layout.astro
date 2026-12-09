@@ -6,6 +6,7 @@ import {
 	ViewCount,
 } from "@components/misc";
 import FormattedDate from "@components/misc/formatted-date.astro";
+import MermaidDiagrams from "@components/misc/mermaid-diagrams.astro";
 import { BaseHead } from "@components/seo";
 import RootLayout from "@layouts/root-layout.astro";
 import { clsx } from "@utils/index";
@@ -97,6 +98,7 @@ const {
 		</div>
 	</RootLayout>
 	<ReadingAnalytics />
+	<MermaidDiagrams />
 
 	<style is:global>
 		[data-thought-content] :is(p, li) {
