@@ -24,16 +24,9 @@ export const menuItems: MenuItem[] = [
 
 export const products = [
 	{
-		name: "JoinQuant",
-		icon: "JoinQuant",
-		image: "/products/joinquant.png",
-		imageFit: "contain",
-		url: "https://www.joinquant.com",
-	},
-	{
 		name: "AI DASH",
 		icon: "AiDash",
-		image: "/products/ai-dash.png",
+		image: "/products/ai-dash-mark.svg",
 		url: "https://zerolovesea.top/projects/ai-dash-v3/",
 	},
 	{
@@ -47,6 +40,13 @@ export const products = [
 		icon: "Rumii",
 		image: "/products/rumiimatch.png",
 		url: "https://github.com/zerolovesea/Rumiis",
+	},
+	{
+		name: "JoinQuant",
+		icon: "JoinQuant",
+		image: "/products/joinquant.png",
+		imageFit: "contain",
+		url: "https://www.joinquant.com",
 	},
 	{
 		name: "NextRec",

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="brand-logo" viewBox="0 0 32 32" role="img" aria-label="ai dash">
+  <style>.brand-logo{color-scheme:light dark;color:light-dark(#2a3038,#eef1f4)}</style>
+  <g id="logo-letter" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+    <path id="logo-arch" d="M5 24 14.25 7.75 23.5 24" pathLength="1"/>
+    <path id="logo-crossbar" d="M8.8 17.4h10.9" pathLength="1"/>
+  </g>
+  <circle id="logo-accent" cx="25.6" cy="8.1" r="2.9" fill="#e55744"/>
+</svg>
